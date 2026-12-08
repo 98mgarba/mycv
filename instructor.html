@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friction CV · Instructor Control Panel</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Roboto,system-ui,sans-serif}
+  body{background:#0f1e2c;min-height:100vh;padding:24px 16px;color:#fff}
+
+  .login-screen{max-width:400px;margin:80px auto;background:#1a2b3c;border-radius:20px;padding:40px 32px;text-align:center;border:1px solid #2e4a62}
+  .login-screen h1{font-size:1.5rem;margin-bottom:8px}
+  .login-screen p{color:#94b8d9;font-size:.9rem;margin-bottom:24px}
+  .login-screen input{width:100%;padding:14px 20px;border-radius:50px;border:2px solid #2e4a62;background:#0f1e2c;color:#fff;font-size:1rem;margin-bottom:16px;text-align:center}
+  .login-screen input:focus{outline:none;border-color:#f97316}
+  .login-screen button{width:100%;padding:14px;border-radius:50px;border:none;background:#f97316;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+  .login-screen button:hover{background:#ea580c}
+  .login-error{color:#f87171;font-size:.85rem;margin-top:12px}
+
+  .panel{max-width:1200px;margin:0 auto;display:none}
+  .panel.show{display:block}
+
+  .panel-header{background:#1a2b3c;border-radius:20px;padding:24px 32px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;border:1px solid #2e4a62}
+  .panel-header h1{font-size:1.4rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{background:#f97316;color:#fff;font-size:.65rem;padding:3px 10px;border-radius:30px;letter-spacing:.8px}
+  .logout-btn{background:#dc2626;color:#fff;border:none;padding:10px 22px;border-radius:40px;font-weight:600;cursor:pointer;font-size:.85rem}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+
+  .card{background:#1a2b3c;border-radius:20px;padding:24px 28px;border:1px solid #2e4a62}
+  .card h2{font-size:1.05rem;margin-bottom:18px;color:#fbbf24;display:flex;align-items:center;gap:8px}
+
+  .toggle-list{display:flex;flex-direction:column;gap:10px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:#0f1e2c;padding:12px 16px;border-radius:12px;border:1px solid #2e4a62}
+  .toggle-row span{font-size:.88rem;font-weight:500;color:#cbd5e0}
+  .toggle-row span.crit{color:#f87171}
+  .switch{position:relative;width:48px;height:26px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#4b6e8a;border-radius:30px;transition:.25s}
+  .slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s}
+  input:checked + .slider{background:#f97316}
+  input:checked + .slider:before{transform:translateX(22px)}
+
+  .panel-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .btn{padding:10px 22px;border:none;border-radius:40px;font-weight:600;font-size:.85rem;cursor:pointer;transition:.15s}
+  .btn-all-vuln{background:#f97316;color:#fff}
+  .btn-all-secure{background:#10b981;color:#fff}
+  .btn-reset{background:#dc2626;color:#fff}
+  .btn:hover{transform:scale(1.03);filter:brightness(1.1)}
+
+  .score-summary{background:#0f1e2c;border-radius:14px;padding:16px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .score-summary .big{font-size:1.8rem;font-weight:800;color:#fbbf24}
+  .score-summary .sub{font-size:.85rem;color:#94b8d9}
+
+  .student-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f1e2c;border-radius:10px;margin-bottom:8px;border-left:4px solid #2e4a62}
+  .student-row.done{border-left-color:#10b981}
+  .student-row .sr-name{font-size:.85rem;font-weight:600}
+  .student-row .sr-flag{font-family:monospace;font-size:.7rem;color:#6366f1;word-break:break-all;max-width:60%}
+  .empty-msg{color:#64748b;font-size:.85rem;text-align:center;padding:20px}
+
+  .live-feed{max-height:300px;overflow-y:auto}
+  .feed-item{padding:8px 12px;background:#0f1e2c;border-radius:8px;margin-bottom:6px;font-size:.78rem;border-left:3px solid #10b981;animation:slideIn .3s}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+  .feed-item .time{color:#64748b;font-size:.7rem}
+
+  .hint-text{font-size:.75rem;color:#94b8d9;margin-top:14px;padding:10px 14px;background:#0f1e2c;border-radius:8px;line-height:1.5}
+  .hint-text code{background:#2e4a62;padding:2px 6px;border-radius:4px;font-size:.7rem;color:#fbbf24}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN ==================== -->
+<div class="login-screen" id="loginScreen">
+  <h1>🔐 Instructor Login</h1>
+  <p>Friction CV Lab · Admin Access</p>
+  <input type="password" id="passwordInput" placeholder="Enter instructor password" autocomplete="off">
+  <button id="loginBtn">Unlock Panel</button>
+  <div class="login-error" id="loginError"></div>
+  <div class="hint-text">Default password: <code>friction2026</code> (change in instructor.html)</div>
+</div>
+
+<!-- ==================== PANEL ==================== -->
+<div class="panel" id="panel">
+  <div class="panel-header">
+    <h1>⚙️ INSTRUCTOR CONTROL PANEL <span class="badge">FRICTION LAB v4.0</span></h1>
+    <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
+  </div>
+
+  <div class="grid-2">
+    <!-- LEFT: Vuln toggles -->
+    <div class="card">
+      <h2>🔧 Vulnerability Toggles</h2>
+      <div class="toggle-list" id="toggleList"></div>
+      <div class="panel-actions">
+        <button class="btn btn-all-vuln" id="allVuln">🔥 ALL VULNERABLE</button>
+        <button class="btn btn-all-secure" id="allSecure">🛡️ ALL SECURE</button>
+        <button class="btn btn-reset" id="resetFlags">♻️ RESET FLAGS</button>
+      </div>
+      <div class="hint-text">
+        Toggles save to <code>localStorage</code> under <code>friction_vuln_state</code>.
+        Students' <code>student.html</code> picks up changes within 2 seconds.
+        <br><br>
+        <strong>Open student.html in another tab</strong> to see the effect live.
+      </div>
+    </div>
+
+    <!-- RIGHT: Live grading -->
+    <div class="card">
+      <h2>📊 Live Grading Dashboard</h2>
+      <div class="score-summary">
+        <div>
+          <div class="big" id="scoreBig">0 / 100</div>
+          <div class="sub"><span id="flagCount">0</span> / 10 flags captured</div>
+        </div>
+        <div style="text-align:right">
+          <div class="sub">Live feed</div>
+          <div style="font-size:.75rem;color:#10b981" id="feedStatus">● listening...</div>
+        </div>
+      </div>
+      <div id="studentRows">
+        <div class="empty-msg">No flags captured yet. Students' progress will appear here.</div>
+      </div>
+      <h2 style="margin-top:22px">📡 Live Feed</h2>
+      <div class="live-feed" id="liveFeed">
+        <div class="empty-msg">Waiting for events...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ========== PASSWORD (CHANGE THIS) ==========
+  const INSTRUCTOR_PASSWORD = 'friction2026';
+
+  // ========== LOGIN ==========
+  const loginScreen = document.getElementById('loginScreen');
+  const panel = document.getElementById('panel');
+  const passwordInput = document.getElementById('passwordInput');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+
+  function tryLogin(){
+    if(passwordInput.value === INSTRUCTOR_PASSWORD){
+      sessionStorage.setItem('friction_instructor', 'true');
+      showPanel();
+    } else {
+      loginError.textContent = '❌ Wrong password. Try: friction2026';
+      passwordInput.value = '';
+    }
+  }
+
+  loginBtn.addEventListener('click', tryLogin);
+  passwordInput.addEventListener('keypress', (e) => {
+    if(e.key === 'Enter') tryLogin();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('friction_instructor');
+    location.reload();
+  });
+
+  function showPanel(){
+    loginScreen.style.display = 'none';
+    panel.classList.add('show');
+    initPanel();
+  }
+
+  if(sessionStorage.getItem('friction_instructor') === 'true'){
+    showPanel();
+  }
+
+  // ========== VULN STATE ==========
+  function getVulnState(){
+    try {
+      const saved = localStorage.getItem('friction_vuln_state');
+      if(saved) return JSON.parse(saved);
+    } catch(e) {}
+    return { xss:true, sqli:true, csrf:true, idor:true, access:true, storage:true, redirect:true, jwt:true, ssrf:true, click:true };
+  }
+  function setVulnState(state){
+    localStorage.setItem('friction_vuln_state', JSON.stringify(state));
+  }
+
+  let state = getVulnState();
+
+  // ========== BUILD TOGGLE LIST ==========
+  const toggles = {};
+  function buildToggles(){
+    const list = document.getElementById('toggleList');
+    list.innerHTML = '';
+    Object.keys(FLAGS).forEach(key => {
+      const f = FLAGS[key];
+      const isCrit = ['redirect','jwt','ssrf','click'].includes(key);
+      const row = document.createElement('div');
+      row.className = 'toggle-row';
+      row.innerHTML = `
+        <span class="${isCrit ? 'crit' : ''}">${isCrit ? '🔴' : '🟠'} ${f.name}</span>
+        <label class="switch">
+          <input type="checkbox" id="tog-${key}" ${state[key] ? 'checked' : ''}>
+          <span class="slider"></span>
+        </label>
+      `;
+      list.appendChild(row);
+      const cb = row.querySelector('input');
+      toggles[key] = cb;
+      cb.addEventListener('change', (e) => {
+        state[key] = e.target.checked;
+        setVulnState(state);
+        broadcastEvent(`Toggled ${f.name} → ${e.target.checked ? 'VULNERABLE' : 'SECURE'}`);
+        updateBadge();
+      });
+    });
+    updateBadge();
+  }
+
+  function updateBadge(){
+    const vulnCount = Object.values(state).filter(v => v === true).length;
+    // no badge in header; use feed status
+    document.getElementById('feedStatus').textContent = `● ${vulnCount}/10 vulns active`;
+  }
+
+  document.getElementById('allVuln').addEventListener('click', () => {
+    Object.keys(state).forEach(k => state[k] = true);
+    Object.keys(toggles).forEach(k => toggles[k].checked = true);
+    setVulnState(state);
+    broadcastEvent('ALL VULNERABILITIES ENABLED');
+    updateBadge();
+  });
+  document.getElementById('allSecure').addEventListener('click', () => {
+    Object.keys(state).forEach(k => state[k] = false);
+    Object.keys(toggles).forEach(k => toggles[k].checked = false);
+    setVulnState(state);
+    broadcastEvent('ALL VULNERABILITIES DISABLED (SECURE)');
+    updateBadge();
+  });
+
+  document.getElementById('resetFlags').addEventListener('click', () => {
+    if(!confirm('Reset all student flags? This cannot be undone.')) return;
+    // Clear student flags in sessionStorage (same origin/browser)
+    sessionStorage.removeItem('friction_student_flags');
+    try {
+      const bc = new BroadcastChannel('friction_lab');
+      bc.postMessage({ type: 'reset_flags' });
+      bc.close();
+    } catch(e) {}
+    renderStudentProgress({});
+    broadcastEvent('ALL FLAGS RESET');
+  });
+
+  // ========== LIVE GRADING ==========
+  function getCaptured(){
+    try { return JSON.parse(sessionStorage.getItem('friction_student_flags') || '{}'); }
+    catch(e){ return {}; }
+  }
+
+  function renderStudentProgress(captured){
+    const container = document.getElementById('studentRows');
+    let count = 0, score = 0;
+    Object.keys(FLAGS).forEach(key => {
+      if(captured[key]){ count++; score += FLAGS[key].pts; }
+    });
+    document.getElementById('scoreBig').textContent = `${score} / 100`;
+    document.getElementById('flagCount').textContent = count;
+
+    if(count === 0){
+      container.innerHTML = '<div class="empty-msg">No flags captured yet. Students\' progress will appear here.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    Object.keys(FLAGS).forEach(key => {
+      const f = FLAGS[key];
+      const done = !!captured[key];
+      const row = document.createElement('div');
+      row.className = 'student-row' + (done ? ' done' : '');
+      row.innerHTML = `
+        <span class="sr-name">${done ? '✅' : '⬜'} ${f.name}</span>
+        <span class="sr-flag">${done ? f.flag : '—'}</span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function broadcastEvent(msg){
+    const feed = document.getElementById('liveFeed');
+    if(feed.querySelector('.empty-msg')) feed.innerHTML = '';
+    const item = document.createElement('div');
+    item.className = 'feed-item';
+    const time = new Date().toLocaleTimeString();
+    item.innerHTML = `<span class="time">${time}</span> ${msg}`;
+    feed.prepend(item);
+    // Keep only 30 items
+    while(feed.children.length > 30) feed.removeChild(feed.lastChild);
+  }
+
+  // ========== BROADCAST CHANNEL (same browser tabs) ==========
+  function initBroadcast(){
+    try {
+      const bc = new BroadcastChannel('friction_lab');
+      bc.onmessage = (e) => {
+        if(e.data.type === 'flag_captured'){
+          const key = e.data.key;
+          // Re-read captured state from sessionStorage
+          renderStudentProgress(getCaptured());
+          broadcastEvent(`🚩 FLAG: ${FLAGS[key].name} (${FLAGS[key].flag})`);
+        }
+        if(e.data.type === 'reset_flags'){
+          renderStudentProgress({});
+          broadcastEvent('♻️ All flags reset by instructor');
+        }
+      };
+    } catch(e) {
+      console.warn('BroadcastChannel not supported');
+    }
+  }
+
+  // Poll for changes (fallback for cross-tab sync)
+  setInterval(() => {
+    const current = getCaptured();
+    renderStudentProgress(current);
+  }, 1500);
+
+  // ========== INIT PANEL ==========
+  function initPanel(){
+    buildToggles();
+    initBroadcast();
+    renderStudentProgress(getCaptured());
+    broadcastEvent('Instructor panel opened');
+  }
+})();
+</script>
+</body>
+</html>

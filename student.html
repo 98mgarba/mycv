@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friction CV · Student Lab</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Roboto,system-ui,sans-serif}
+  body{background:linear-gradient(145deg,#eef2f7 0%,#dde7f0 100%);min-height:100vh;padding:24px 16px;display:flex;flex-direction:column;align-items:center}
+
+  /* Student mission bar */
+  .mission-bar{max-width:1100px;width:100%;background:#0f1e2c;color:#fff;border-radius:20px;padding:18px 28px;margin-bottom:20px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+  .mission-bar h3{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:10px}
+  .mission-bar .badge{background:#f97316;color:#fff;font-size:.65rem;padding:3px 10px;border-radius:30px;letter-spacing:.8px}
+  .student-progress{display:flex;align-items:center;gap:14px;font-size:.85rem}
+  .progress-bar{width:180px;height:10px;background:#2e4a62;border-radius:10px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#f97316,#10b981);width:0%;transition:width .4s}
+  .score-pill{background:#2e4a62;padding:6px 16px;border-radius:30px;font-weight:700;color:#fbbf24}
+
+  /* Mission list dropdown */
+  .mission-panel{max-width:1100px;width:100%;background:#fff;border-radius:20px;padding:20px 28px;margin-bottom:20px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:none}
+  .mission-panel.show{display:block}
+  .mission-panel h3{color:#0f1e2c;font-size:1rem;margin-bottom:14px}
+  .mission-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .mission-item{background:#f8fafc;border-radius:10px;padding:10px 14px;border-left:4px solid #cbd5e1;font-size:.82rem}
+  .mission-item.done{border-left-color:#10b981;background:#f0fdf4}
+  .mission-item .mi-title{font-weight:700;color:#0f1e2c}
+  .mission-item .mi-flag{font-family:monospace;font-size:.72rem;color:#6366f1;margin-top:4px;word-break:break-all}
+
+  /* CV CARD (same as before) */
+  .cv-card{max-width:1100px;width:100%;background:#fff;border-radius:28px;box-shadow:0 30px 60px -15px rgba(0,0,0,.2);overflow:hidden;border:1px solid #e2e8f0}
+  .cv-header{background:linear-gradient(135deg,#0f1e2c 0%,#1e3a52 100%);color:#fff;padding:38px 44px;display:flex;align-items:center;gap:30px;flex-wrap:wrap;position:relative;overflow:hidden}
+  .cv-header:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;background:rgba(249,115,22,.08);border-radius:50%}
+  .avatar{width:100px;height:100px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 8px 20px rgba(249,115,22,.35);border:4px solid rgba(255,255,255,.15)}
+  .name-title{position:relative;z-index:1}
+  .name-title h1{font-size:2.3rem;font-weight:700;letter-spacing:-.5px;margin-bottom:4px}
+  .name-title p{font-size:1.05rem;color:#94b8d9;font-weight:500}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.15);color:#34d399;padding:5px 14px;border-radius:30px;font-size:.78rem;font-weight:600;margin-top:10px}
+
+  .cv-body{padding:40px 44px}
+  .section{margin-bottom:36px}
+  .section h2{font-size:1.15rem;font-weight:700;color:#0f1e2c;letter-spacing:.3px;text-transform:uppercase;border-bottom:3px solid #e2e8f0;padding-bottom:10px;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+  .section h2 .icon{font-size:1.3rem}
+  .entry{margin-bottom:22px;padding-left:16px;border-left:3px solid #e2e8f0}
+  .entry-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+  .entry-title{font-weight:700;color:#0f1e2c;font-size:1.08rem}
+  .entry-sub{color:#ea580c;font-size:.92rem;font-weight:600;margin-top:2px}
+  .entry-date{font-size:.82rem;color:#64748b;background:#f1f5f9;padding:4px 12px;border-radius:30px;font-weight:600;white-space:nowrap}
+  .entry-desc{margin-top:8px;color:#334155;line-height:1.6;font-size:.95rem}
+  .skill-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .skill-tag{background:#f1f5f9;color:#1e3a52;padding:6px 16px;border-radius:30px;font-size:.85rem;font-weight:600;border:1px solid #e2e8f0}
+
+  .search-form{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .search-form input{flex:1;min-width:200px;padding:14px 20px;border-radius:50px;border:2px solid #e2e8f0;font-size:.95rem;background:#f8fafc}
+  .search-form input:focus{outline:none;border-color:#f97316;background:#fff}
+  .btn-search{background:#0f1e2c;color:#fff;border:none;padding:14px 30px;border-radius:50px;font-weight:700;font-size:.9rem;cursor:pointer}
+  .btn-search:hover{background:#ea580c}
+  .search-result{margin-top:12px;padding:14px 18px;background:#f8fafc;border-radius:14px;border:1px dashed #cbd5e1;font-size:.92rem;min-height:50px;word-break:break-word}
+  .search-result strong{color:#0f1e2c}
+
+  .contact-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .contact-form .full{grid-column:1/-1}
+  .contact-form input,.contact-form textarea{padding:12px 16px;border-radius:12px;border:2px solid #e2e8f0;font-size:.9rem;background:#f8fafc;font-family:inherit}
+  .contact-form input:focus,.contact-form textarea:focus{outline:none;border-color:#f97316;background:#fff}
+  .contact-form textarea{resize:vertical;min-height:80px}
+  .btn-send{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;padding:12px 28px;border-radius:50px;font-weight:700;font-size:.9rem;cursor:pointer;grid-column:1/-1}
+
+  .admin-section{background:#fef3c7;border:2px solid #fbbf24;border-radius:16px;padding:20px;margin-top:16px;display:none}
+  .admin-section.unlocked{display:block}
+  .admin-section h3{color:#92400e;font-size:1rem;margin-bottom:10px}
+  .admin-flag{background:#0f1e2c;color:#fbbf24;padding:8px 16px;border-radius:8px;font-family:monospace;font-size:.85rem;margin-top:10px;word-break:break-all}
+
+  .download-box{display:flex;align-items:center;gap:14px;background:#f8fafc;border-radius:14px;padding:14px 18px;margin-top:14px;border:1px solid #e2e8f0}
+  .download-box .file-icon{font-size:2rem}
+  .download-box .file-info{flex:1}
+  .download-box .file-info strong{display:block;font-size:.92rem;color:#0f1e2c}
+  .download-box .file-info span{font-size:.8rem;color:#64748b}
+  .btn-download{background:#0f1e2c;color:#fff;border:none;padding:8px 20px;border-radius:30px;font-weight:600;font-size:.82rem;cursor:pointer;text-decoration:none;display:inline-block}
+
+  .lab-footer{max-width:1100px;width:100%;text-align:center;padding:20px;color:#64748b;font-size:.82rem;margin-top:10px}
+
+  @media(max-width:640px){
+    .cv-header{padding:28px 24px}
+    .cv-body{padding:28px 24px}
+    .contact-form{grid-template-columns:1fr}
+    .name-title h1{font-size:1.7rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== STUDENT MISSION BAR ==================== -->
+<div class="mission-bar">
+  <h3>🎯 FRICTION CV — STUDENT LAB <span class="badge">v4.0</span></h3>
+  <div class="student-progress">
+    <span>Progress:</span>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="score-pill"><span id="scoreVal">0</span> / 100</span>
+    <button class="btn-search" style="padding:8px 18px;font-size:.8rem" id="toggleMissions">📋 Missions</button>
+  </div>
+</div>
+
+<!-- ==================== MISSION LIST ==================== -->
+<div class="mission-panel" id="missionPanel">
+  <h3>📋 Your Missions (click to expand missions below)</h3>
+  <div class="mission-grid" id="missionGrid"></div>
+</div>
+
+<!-- ==================== CV CARD ==================== -->
+<div class="cv-card">
+  <div class="cv-header">
+    <div class="avatar">AJ</div>
+    <div class="name-title">
+      <h1 id="cvName">Alex Jordan</h1>
+      <p>Senior Cybersecurity Analyst & Penetration Tester</p>
+      <span class="status-pill">Available for hire</span>
+    </div>
+  </div>
+
+  <div class="cv-body">
+    <div class="section">
+      <h2><span class="icon">📋</span> Profile</h2>
+      <p class="entry-desc">Ethical hacker with 6+ years of experience in vulnerability assessment, penetration testing, and secure code review. OSCP & CEH certified. Led 40+ web application pentests for Fortune 500 clients.</p>
+    </div>
+
+    <div class="section">
+      <h2><span class="icon">💼</span> Experience</h2>
+      <div class="entry">
+        <div class="entry-header"><span class="entry-title">Senior Security Analyst</span><span class="entry-date">2022 — Present</span></div>
+        <div class="entry-sub">Friction Security Labs · Remote</div>
+        <div class="entry-desc">Lead web app penetration tests, identify OWASP Top 10 vulnerabilities, and work with developers to remediate.</div>
+      </div>
+      <div class="entry">
+        <div class="entry-header"><span class="entry-title">Penetration Tester</span><span class="entry-date">2020 — 2022</span></div>
+        <div class="entry-sub">RedTeam Solutions · Austin, TX</div>
+        <div class="entry-desc">Performed network and application security assessments. Automated vulnerability scanning with Python and Burp Suite.</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="icon">🧰</span> Skills</h2>
+      <div class="skill-tags">
+        <span class="skill-tag">Penetration Testing</span>
+        <span class="skill-tag">OWASP Top 10</span>
+        <span class="skill-tag">Burp Suite</span>
+        <span class="skill-tag">Python</span>
+        <span class="skill-tag">JavaScript</span>
+        <span class="skill-tag">SQL Injection</span>
+        <span class="skill-tag">XSS</span>
+        <span class="skill-tag">CSRF</span>
+        <span class="skill-tag">IDOR</span>
+        <span class="skill-tag">SSRF</span>
+        <span class="skill-tag">JWT</span>
+      </div>
+    </div>
+
+    <!-- XSS -->
+    <div class="section">
+      <h2><span class="icon">🔎</span> Search CV</h2>
+      <div class="search-form">
+        <input type="text" id="searchInput" placeholder="Search skills or experience...">
+        <button class="btn-search" id="searchBtn">Search</button>
+      </div>
+      <div class="search-result" id="searchResult"><strong>Results:</strong> <span id="resultText">no search yet</span></div>
+    </div>
+
+    <!-- SQLi + CSRF -->
+    <div class="section">
+      <h2><span class="icon">✉️</span> Contact Me</h2>
+      <form class="contact-form" id="contactForm">
+        <input type="text" id="contactName" placeholder="Your name" autocomplete="off">
+        <input type="email" id="contactEmail" placeholder="Your email" autocomplete="off">
+        <textarea id="contactMsg" class="full" placeholder="Your message..."></textarea>
+        <button type="submit" class="btn-send">Send Message</button>
+      </form>
+      <div class="search-result" id="contactResult" style="display:none"></div>
+    </div>
+
+    <!-- IDOR -->
+    <div class="section">
+      <h2><span class="icon">📄</span> Download CV</h2>
+      <div class="download-box">
+        <span class="file-icon">📕</span>
+        <div class="file-info"><strong>Alex_Jordan_CV.pdf</strong><span>450 KB · Updated Dec 2026</span></div>
+        <a href="#" class="btn-download" id="downloadBtn" data-file="cv_1001.pdf">Download</a>
+      </div>
+    </div>
+
+    <!-- Access Control -->
+    <div class="section">
+      <h2><span class="icon">🔐</span> Admin Area</h2>
+      <div class="download-box">
+        <span class="file-icon">🛠️</span>
+        <div class="file-info"><strong>Admin Panel</strong><span>Restricted access — staff only</span></div>
+        <button class="btn-download" id="adminBtn">Enter</button>
+      </div>
+      <div class="admin-section" id="adminSection">
+        <h3>✅ Welcome, Admin!</h3>
+        <p>You have accessed the admin panel. This section should require authentication.</p>
+        <div class="admin-flag">FLAG{broken_access_control_master}</div>
+      </div>
+    </div>
+
+    <!-- Storage -->
+    <div class="section">
+      <h2><span class="icon">💾</span> Session Info</h2>
+      <div class="download-box">
+        <span class="file-icon">🔑</span>
+        <div class="file-info"><strong>Session Status</strong><span id="sessionStatus">Loading...</span></div>
+        <button class="btn-download" id="sessionBtn">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Open Redirect -->
+    <div class="section">
+      <h2><span class="icon">🔗</span> External Links</h2>
+      <div class="download-box">
+        <span class="file-icon">🌐</span>
+        <div class="file-info"><strong>Continue to Portfolio</strong><span id="redirectDisplay">/dashboard</span></div>
+        <button class="btn-download" id="redirectBtn" data-next="/dashboard">Go</button>
+      </div>
+    </div>
+
+    <!-- JWT -->
+    <div class="section">
+      <h2><span class="icon">🎫</span> API Access</h2>
+      <div class="download-box">
+        <span class="file-icon">🔐</span>
+        <div class="file-info"><strong>JWT Token</strong><span id="jwtDisplay" style="font-family:monospace;font-size:.7rem;word-break:break-all">eyJhbGciOiJub25lIn0.eyJ1c2VyIjoiYWxleCIsInJvbGUiOiJ1c2VyIn0.</span></div>
+        <button class="btn-download" id="jwtBtn">Test Token</button>
+      </div>
+      <div class="search-result" id="jwtResult" style="display:none;margin-top:12px"></div>
+    </div>
+
+    <!-- SSRF -->
+    <div class="section">
+      <h2><span class="icon">📡</span> Profile Picture Import</h2>
+      <div class="search-form">
+        <input type="text" id="ssrfInput" placeholder="https://example.com/avatar.jpg" value="https://example.com/avatar.jpg">
+        <button class="btn-search" id="ssrfBtn">Import</button>
+      </div>
+      <div class="search-result" id="ssrfResult" style="display:none"></div>
+    </div>
+
+    <!-- Clickjacking -->
+    <div class="section">
+      <h2><span class="icon">🖱️</span> Newsletter Signup</h2>
+      <div class="download-box" style="background:#f0fdf4;border:2px solid #10b981">
+        <span class="file-icon">📧</span>
+        <div class="file-info"><strong>Subscribe</strong><span id="newsletterStatus">Not subscribed</span></div>
+        <button class="btn-download" id="newsletterBtn" style="background:#10b981">Subscribe</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="icon">🎓</span> Certifications</h2>
+      <div class="entry">
+        <div class="entry-header"><span class="entry-title">OSCP — Offensive Security Certified Professional</span><span class="entry-date">2023</span></div>
+      </div>
+      <div class="entry">
+        <div class="entry-header"><span class="entry-title">CEH — Certified Ethical Hacker</span><span class="entry-date">2021</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lab-footer">
+  ⚡ Friction CV v4.0 — Student Lab · 10 missions · Capture flags to earn points
+</div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ========== FLAG SYSTEM ==========
+  function getCaptured(){
+    try { return JSON.parse(sessionStorage.getItem('friction_student_flags') || '{}'); }
+    catch(e){ return {}; }
+  }
+  function captureFlag(key){
+    const captured = getCaptured();
+    if(!captured[key]){
+      captured[key] = true;
+      sessionStorage.setItem('friction_student_flags', JSON.stringify(captured));
+      console.log(`%c🚩 FLAG CAPTURED: ${FLAGS[key].flag}`, 'color:#10b981;font-weight:bold;font-size:14px');
+      updateProgress();
+      // Notify instructor via BroadcastChannel (same browser/tab group)
+      try {
+        const bc = new BroadcastChannel('friction_lab');
+        bc.postMessage({ type: 'flag_captured', key: key, flag: FLAGS[key].flag, time: Date.now() });
+        bc.close();
+      } catch(e) {}
+    }
+  }
+
+  // ========== PROGRESS UI ==========
+  function updateProgress(){
+    const captured = getCaptured();
+    let count = 0, score = 0;
+    Object.keys(FLAGS).forEach(k => {
+      if(captured[k]){ count++; score += FLAGS[k].pts; }
+    });
+    document.getElementById('progressFill').style.width = (score / 100 * 100) + '%';
+    document.getElementById('scoreVal').textContent = score;
+    // Update mission list
+    const grid = document.getElementById('missionGrid');
+    grid.innerHTML = '';
+    Object.keys(FLAGS).forEach(k => {
+      const f = FLAGS[k];
+      const done = !!captured[k];
+      const item = document.createElement('div');
+      item.className = 'mission-item' + (done ? ' done' : '');
+      item.innerHTML = `
+        <div class="mi-title">${done ? '✅' : '⬜'} ${f.name} (${f.pts} pts)</div>
+        ${done ? `<div class="mi-flag">${f.flag}</div>` : '<div style="color:#94a3b8;font-size:.75rem;margin-top:4px">Not yet captured</div>'}
+      `;
+      grid.appendChild(item);
+    });
+  }
+
+  document.getElementById('toggleMissions').addEventListener('click', () => {
+    document.getElementById('missionPanel').classList.toggle('show');
+  });
+
+  // ========== VULN STATE (reads from localStorage — set by instructor) ==========
+  function getVulnState(){
+    try {
+      const saved = localStorage.getItem('friction_vuln_state');
+      if(saved) return JSON.parse(saved);
+    } catch(e) {}
+    // Default: all vulnerable
+    return { xss:true, sqli:true, csrf:true, idor:true, access:true, storage:true, redirect:true, jwt:true, ssrf:true, click:true };
+  }
+  let state = getVulnState();
+
+  // Listen for instructor changes
+  window.addEventListener('storage', (e) => {
+    if(e.key === 'friction_vuln_state'){
+      state = getVulnState();
+      applyVulnState();
+    }
+  });
+  // Also poll every 2s (for same-tab changes)
+  setInterval(() => {
+    const fresh = getVulnState();
+    if(JSON.stringify(fresh) !== JSON.stringify(state)){
+      state = fresh;
+      applyVulnState();
+    }
+  }, 2000);
+
+  // ========== STORAGE SEED ==========
+  function seedStorage(vulnerable){
+    if(vulnerable){
+      localStorage.setItem('user_role', 'user');
+      localStorage.setItem('auth_token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoiYWxleCIsInJvbGUiOiJ1c2VyIn0.FAKE_TOKEN_12345');
+      localStorage.setItem('isAdmin', 'false');
+    } else {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('isAdmin');
+      localStorage.setItem('user_role', 'user');
+    }
+    updateSessionStatus();
+  }
+
+  function updateSessionStatus(){
+    const el = document.getElementById('sessionStatus');
+    if(!el) return;
+    const role = localStorage.getItem('user_role') || 'guest';
+    const isAdmin = localStorage.getItem('isAdmin') === 'true';
+    const token = localStorage.getItem('auth_token');
+    if(state.storage){
+      el.innerHTML = `Role: <b>${role}</b> · Admin: <b>${isAdmin ? 'YES' : 'no'}</b> · Token: ${token ? 'present' : 'none'}`;
+      if(isAdmin && state.storage && !getCaptured().storage){
+        captureFlag('storage');
+      }
+    } else {
+      el.innerHTML = `Role: <b>${role}</b> · Admin: <b>no</b> · Token: <span style="color:#10b981">hidden</span>`;
+    }
+  }
+
+  // ========== APPLY VULN STATE ==========
+  function applyVulnState(){
+    // Admin section handler
+    const adminSection = document.getElementById('adminSection');
+    const adminBtn = document.getElementById('adminBtn');
+    if(state.access){
+      adminBtn.textContent = 'Enter';
+      adminBtn.onclick = () => {
+        adminSection.classList.add('unlocked');
+        adminSection.scrollIntoView({behavior:'smooth', block:'center'});
+        captureFlag('access');
+      };
+    } else {
+      adminBtn.textContent = 'Enter (auth required)';
+      adminBtn.onclick = () => {
+        const token = localStorage.getItem('auth_token');
+        if(token && token.includes('ADMIN')){
+          adminSection.classList.add('unlocked');
+        } else {
+          alert('Access denied. Admin authentication required.');
+        }
+      };
+      adminSection.classList.remove('unlocked');
+    }
+
+    // Open redirect
+    const redirectBtn = document.getElementById('redirectBtn');
+    if(redirectBtn){
+      redirectBtn.onclick = () => {
+        const next = redirectBtn.dataset.next || '/dashboard';
+        const redirectDisplay = document.getElementById('redirectDisplay');
+        if(state.redirect){
+          if(next.startsWith('javascript:') || next.includes('evil.com') || (next.includes('http://') && !next.startsWith('/'))){
+            redirectDisplay.textContent = `→ ${next}`;
+            captureFlag('redirect');
+            alert(`🔓 Open Redirect! Redirecting to: ${next}\n\nFLAG{open_redirect_evil}`);
+          } else {
+            redirectDisplay.textContent = `→ ${next}`;
+            alert(`Navigating to ${next}...`);
+          }
+        } else {
+          const allowed = ['/dashboard', '/portfolio', '/contact'];
+          if(allowed.includes(next)){
+            alert(`Navigating to ${next}...`);
+          } else {
+            alert('⛔ Blocked: redirect target not in allowlist.');
+          }
+        }
+      };
+    }
+
+    // JWT
+    const jwtBtn = document.getElementById('jwtBtn');
+    if(jwtBtn){
+      jwtBtn.onclick = () => {
+        const token = prompt('Paste your JWT token:', document.getElementById('jwtDisplay').textContent);
+        if(!token) return;
+        try {
+          const parts = token.split('.');
+          const payload = JSON.parse(atob(parts[1]));
+          const result = document.getElementById('jwtResult');
+          result.style.display = 'block';
+          if(state.jwt){
+            if(payload.role === 'admin'){
+              result.innerHTML = `<span style="color:#10b981">✅ JWT accepted with role: <b>admin</b></span><br><strong>FLAG{jwt_alg_none}</strong>`;
+              captureFlag('jwt');
+            } else {
+              result.innerHTML = `<span style="color:#ea580c">Token valid but role is <b>${payload.role || 'unknown'}</b>. Try changing to admin.</span>`;
+            }
+          } else {
+            const header = JSON.parse(atob(parts[0]));
+            if(header.alg === 'none'){
+              result.innerHTML = `<span style="color:#dc2626">⛔ Token rejected: alg "none" is not allowed.</span>`;
+            } else if(payload.role === 'admin'){
+              result.innerHTML = `<span style="color:#10b981">✅ Valid admin token (signed).</span>`;
+            } else {
+              result.innerHTML = `<span style="color:#ea580c">Token valid but role is <b>${payload.role}</b>.</span>`;
+            }
+          }
+        } catch(e){
+          document.getElementById('jwtResult').style.display = 'block';
+          document.getElementById('jwtResult').innerHTML = `<span style="color:#dc2626">❌ Invalid JWT format.</span>`;
+        }
+      };
+    }
+
+    // SSRF
+    const ssrfBtn = document.getElementById('ssrfBtn');
+    if(ssrfBtn){
+      ssrfBtn.onclick = () => {
+        const url = document.getElementById('ssrfInput').value.trim();
+        const result = document.getElementById('ssrfResult');
+        result.style.display = 'block';
+        if(!url){ result.innerHTML = 'Enter a URL'; return; }
+        const isInternal = url.includes('localhost') || url.includes('127.0.0.1') || url.includes('169.254.169.254') || url.startsWith('file://');
+        if(state.ssrf){
+          if(isInternal){
+            result.innerHTML = `<span style="color:#dc2626">🔓 SSRF! Fetched internal resource: <code>${url}</code></span><br><strong>FLAG{ssrf_internal_access}</strong>`;
+            captureFlag('ssrf');
+          } else {
+            result.innerHTML = `✅ Fetched ${url} (simulated)`;
+          }
+        } else {
+          if(isInternal){
+            result.innerHTML = `<span style="color:#10b981">⛔ Blocked: internal URLs are not allowed.</span>`;
+          } else {
+            result.innerHTML = `✅ Fetched ${url} (simulated, allowlisted)`;
+          }
+        }
+      };
+    }
+
+    // Clickjacking
+    const newsletterBtn = document.getElementById('newsletterBtn');
+    if(newsletterBtn){
+      newsletterBtn.onclick = () => {
+        const inIframe = window.top !== window.self;
+        if(state.click){
+          if(inIframe){
+            document.getElementById('newsletterStatus').textContent = 'Subscribed! (clickjacked)';
+            captureFlag('click');
+            alert('🔓 Clickjacking successful!\n\nFLAG{clickjacking_frame}');
+          } else {
+            document.getElementById('newsletterStatus').textContent = 'Subscribed!';
+            alert('Subscribed! (Try embedding this page in an iframe to test clickjacking.)');
+          }
+        } else {
+          if(inIframe){
+            document.getElementById('newsletterStatus').textContent = '⛔ Blocked: framing not allowed';
+            alert('⛔ Clickjacking blocked.');
+          } else {
+            document.getElementById('newsletterStatus').textContent = 'Subscribed!';
+            alert('Subscribed!');
+          }
+        }
+      };
+    }
+
+    seedStorage(state.storage);
+  }
+
+  // ========== XSS ==========
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    const raw = document.getElementById('searchInput').value.trim();
+    const result = document.getElementById('resultText');
+    if(!raw){ result.textContent = 'please enter a search term'; return; }
+    if(state.xss){
+      result.innerHTML = `You searched for: <strong>${raw}</strong>`;
+      if(/<script|onerror|onload|javascript:/i.test(raw)) captureFlag('xss');
+    } else {
+      result.textContent = `You searched for: ${raw}`;
+    }
+  });
+  document.getElementById('searchInput').addEventListener('keypress', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('searchBtn').click(); }
+  });
+
+  // ========== SQLi + CSRF ==========
+  document.getElementById('contactForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('contactName').value.trim();
+    const email = document.getElementById('contactEmail').value.trim();
+    const msg = document.getElementById('contactMsg').value.trim();
+    const out = document.getElementById('contactResult');
+    out.style.display = 'block';
+
+    if(!name || !email || !msg){
+      out.innerHTML = '<span style="color:#ea580c">⚠️ All fields are required.</span>';
+      return;
+    }
+
+    if(state.sqli){
+      let sql = `SELECT * FROM messages WHERE sender='${name}' AND email='${email}'`;
+      const isSqli = /'\s*or\s*'1'='1|admin'--|'\s*or\s*1=1|union\s+select/i.test(name + email + msg);
+      if(isSqli){
+        out.innerHTML = `<span style="color:#10b981">✅ SQL bypass successful!</span><br><code style="font-size:.8rem">Query: ${sql}</code><br><strong>FLAG{sql_injection_101}</strong>`;
+        captureFlag('sqli');
+      } else {
+        out.innerHTML = `<span style="color:#10b981">✅ Message sent (simulated).</span><br><code style="font-size:.8rem">Query: ${sql}</code>`;
+      }
+    } else {
+      out.innerHTML = `<span style="color:#10b981">✅ Message sent securely. Input sanitized.</span>`;
+    }
+
+    if(state.csrf){
+      if(window.location.hash === '#csrf-test') captureFlag('csrf');
+    }
+
+    document.getElementById('contactName').value = '';
+    document.getElementById('contactEmail').value = '';
+    document.getElementById('contactMsg').value = '';
+  });
+
+  window.addEventListener('hashchange', () => {
+    if(window.location.hash === '#csrf-test' && state.csrf) captureFlag('csrf');
+  });
+
+  // ========== IDOR ==========
+  document.getElementById('downloadBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    const file = e.currentTarget.dataset.file;
+    if(state.idor){
+      if(file === 'cv_1001.pdf'){
+        alert('📄 Downloading Alex_Jordan_CV.pdf...');
+      } else if(file === 'cv_admin.pdf' || file === 'cv_1002.pdf'){
+        alert(`🔓 IDOR! You accessed: ${file}\n\nFLAG{idor_file_access}`);
+        captureFlag('idor');
+      } else {
+        alert(`📄 Downloading ${file}...`);
+      }
+    } else {
+      if(file !== 'cv_1001.pdf'){
+        alert('⛔ Access denied: you can only download your own CV.');
+      } else {
+        alert('📄 Downloading Alex_Jordan_CV.pdf...');
+      }
+    }
+  });
+
+  document.getElementById('sessionBtn').addEventListener('click', updateSessionStatus);
+
+  // ========== INIT ==========
+  applyVulnState();
+  updateProgress();
+})();
+</script>
+</body>
+</html>
